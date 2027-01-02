@@ -204,7 +204,8 @@ module toaplan_sound_bus #(
         if (!running || control_oe) yield_for_refresh <= 1'b0;
         else if (grant_q && !v25_hldak && v25_hold_req) yield_for_refresh <= 1'b1;
     end
-    // Active-low parallel inputs. Each chain echoes the other cabinet's start.
+    // Active low, LSB first. Byte 2 echoes the other seat's Start at bit 7
+    // for the service-exit region check. Byte 3 must stay high.
     logic [1:0][31:0] chain;
     logic [3:2] strobes;
     always_ff @(posedge clk) begin
@@ -213,8 +214,8 @@ module toaplan_sound_bus #(
             chain <= '1;
             strobes <= '0;
         end else if (port2[2] && !strobes[2]) begin
-            chain[0] <= ~{15'd0,player2[7],cabinet_a,player1};
-            chain[1] <= ~{15'd0,player1[7],cabinet_b,player2};
+            chain[0] <= ~{8'd0,player2[7],7'd0,cabinet_a,player1};
+            chain[1] <= ~{8'd0,player1[7],7'd0,cabinet_b,player2};
         end else if (port2[3] && !strobes[3]) begin
             for (int p=0; p<2; p++) chain[p] <= {1'b1,chain[p][31:1]};
         end
